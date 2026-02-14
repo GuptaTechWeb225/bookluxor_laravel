@@ -1,0 +1,52 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+
+class RedirectIfAuthenticated
+{
+    /**
+     * Handle an incoming request.
+     *
+     * @param Request $request
+     * @param Closure $next
+     * @param string|null $guard
+     * @return mixed
+     */
+    public function handle($request, Closure $next, $guard = null)
+    {
+        switch ($guard) {
+            case 'admin':
+                if (Auth::guard($guard)->check()) {
+                    return redirect()->route('admin.dashboard.index');
+                }
+                break;
+           case 'host':
+            if (Auth::guard($guard)->check()) {
+
+                $host = Auth::guard('host')->user(); 
+                if ($host->is_hotel || $host->is_tour) {
+                    return redirect()->route('host.dashboard.index');
+                }
+                return redirect()->route('host.add.index')
+                    ->with('warning', translate('please_add_any_hotel_or_tour_first'));
+            }
+            break;
+            case 'customer':
+                if (Auth::guard($guard)->check()) {
+                    return redirect()->route('home');
+                }
+                break;
+            default:
+                if (Auth::guard($guard)->check()) {
+                    return redirect('home');
+                }
+                break;
+        }
+
+        return $next($request);
+    }
+}
